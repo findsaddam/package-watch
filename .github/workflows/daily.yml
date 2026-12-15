@@ -7,6 +7,9 @@ on:
       operators: { description: 'Operators', default: 'stc mobily zain' }
       mode: { description: 'apply, dry or baseline', default: 'apply' }
 concurrency: { group: package-watch, cancel-in-progress: false }
+permissions:
+  contents: read
+  actions: write
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -27,3 +30,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: readings, path: out/, retention-days: 14 }
+      # GitHub pauses scheduled workflows after 60 days without repository activity; re-enabling keeps it running.
+      - name: Keep the daily schedule active
+        if: always()
+        env: { GH_TOKEN: ${{ github.token }} }
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily.yml/enable"
