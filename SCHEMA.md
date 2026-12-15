@@ -4,8 +4,9 @@ Each reader (`readers/<operator>.mjs`) exports `async function read(ctx)` and re
 
 ```js
 {
-  operator: 'mobily',            // 'stc' | 'mobily' | 'zain' (Saudi Arabia)
-  country: 'sa',
+  operator: 'mobily',            // Saudi Arabia: 'stc' | 'mobily' | 'zain'
+                                 // Kuwait: 'stc-kuwait' | 'ooredoo-kuwait' | 'virgin-mobile-kuwait' | 'zain-kuwait'
+  country: 'sa',                 // 'sa' or 'kw'
   read_at: '2026-12-14T05:00:00Z',
   sections: [                    // every catalogue section the reader tried
     { name: 'prepaid-voice', ok: true, count: 14, error: null }
@@ -52,3 +53,13 @@ Rules:
 - Numbers are numbers (`34.5`, not `"34.50"`), GB not MB.
 - Values are what the operator shows. The website keeps its own conventions and only
   reacts when one of these values changes from the previous day.
+
+## Kuwait (`country: 'kw'`)
+
+- Reader file names match the operator: `readers/stc-kuwait.mjs`, `readers/ooredoo-kuwait.mjs`, …
+- `price` is in KWD exactly as shown (up to 3 decimals: `12.75`, `64.8`). Kuwait has no VAT.
+- `regular_price` (optional, number): the price before a discount the operator shows next to it,
+  e.g. a 3-month prepaid plan "KD 12.75 instead of KD 15".
+- Multi-month prepaid plans paid upfront: `price` = total paid; `validity_label` as shown ("3 months").
+- `renewal_price` (optional, number): the renewal price when the operator shows a different one.
+- `setup_fee` in KWD.

@@ -1,6 +1,6 @@
 // Prints a Markdown summary of the last run (out/<op>.json and out/<op>.result.json) for the GitHub job page.
 import fs from 'node:fs';
-const ops=fs.existsSync('out')?fs.readdirSync('out').filter(f=>/^[a-z]+\.json$/.test(f)).map(f=>f.slice(0,-5)):[];
+const ops=fs.existsSync('out')?fs.readdirSync('out').filter(f=>/^[a-z-]+\.json$/.test(f)).map(f=>f.slice(0,-5)):[];
 console.log('# Daily package check\n');
 for(const op of ops){
   const rep=JSON.parse(fs.readFileSync(`out/${op}.json`,'utf8'));
