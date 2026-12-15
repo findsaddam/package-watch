@@ -1,0 +1,9 @@
+{
+  "name": "package-watch",
+  "private": true,
+  "type": "module",
+  "description": "Daily reader of official Saudi, Kuwaiti and UAE operator package catalogues for alldatapackages.com",
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

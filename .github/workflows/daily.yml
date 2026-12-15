@@ -1,0 +1,29 @@
+name: Daily package check
+on:
+  schedule:
+    - cron: '30 2 * * *'   # 05:30 Saudi time / 07:30 Pakistan time
+  workflow_dispatch:
+    inputs:
+      operators: { description: 'Operators', default: 'stc mobily zain' }
+      mode: { description: 'apply, dry or baseline', default: 'apply' }
+concurrency: { group: package-watch, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - name: Read official catalogues and update the website
+        env:
+          WATCH_URL: https://www.alldatapackages.com/api/package-watch/
+          WATCH_TOKEN: ${{ secrets.WATCH_TOKEN }}
+        run: node run.mjs --post --mode=${{ inputs.mode || 'apply' }} ${{ inputs.operators || 'stc mobily zain' }}
+      - name: Summary
+        if: always()
+        run: node summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: readings, path: out/, retention-days: 14 }
