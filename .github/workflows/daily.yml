@@ -4,7 +4,7 @@ on:
     - cron: '30 2 * * *'   # 05:30 Saudi time / 07:30 Pakistan time
   workflow_dispatch:
     inputs:
-      operators: { description: 'Operators', default: 'stc mobily zain' }
+      operators: { description: 'Operators', default: 'stc mobily zain stc-kuwait ooredoo-kuwait virgin-mobile-kuwait' }
       mode: { description: 'apply, dry or baseline', default: 'apply' }
 concurrency: { group: package-watch, cancel-in-progress: false }
 permissions:
@@ -23,7 +23,7 @@ jobs:
         env:
           WATCH_URL: https://alldatapackages.com/api/package-watch/
           WATCH_TOKEN: ${{ secrets.WATCH_TOKEN }}
-        run: node run.mjs --post --mode=${{ inputs.mode || 'apply' }} ${{ inputs.operators || 'stc mobily zain' }}
+        run: node run.mjs --post --mode=${{ inputs.mode || 'apply' }} ${{ inputs.operators || 'stc mobily zain stc-kuwait ooredoo-kuwait virgin-mobile-kuwait' }}
       - name: Summary
         if: always()
         run: node summary.mjs >> "$GITHUB_STEP_SUMMARY"
