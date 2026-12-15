@@ -1,5 +1,8 @@
 name: Probe operator sites
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      script: { description: 'Probe script', default: 'probe.mjs' }
 jobs:
   probe:
     runs-on: ubuntu-24.04
@@ -9,4 +12,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
-      - run: node probe.mjs
+      - run: node "${{ inputs.script || 'probe.mjs' }}"
