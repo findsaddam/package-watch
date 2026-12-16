@@ -89,6 +89,14 @@ async function listAll(path){
 // ---------------------------------------------------------------- plans (perioditems)
 const featureLines=it=>[...(it.planItemFeatures||[])].filter(f=>f.active!==false).sort((a,b)=>(a.index??0)-(b.index??0))
   .map(f=>({cat:f.featureCategory?.key||'',text:tidy(f.name_i18n?.en_US||f.name)})).filter(f=>f.text);
+/** What sets one plan apart from others with the same name: its data, then shared SIMs or ProPing Turbo. */
+function planTag(o){
+  const b=(o.benefits||[]).join(' | ');
+  const data=o.data_gb==='unl'?'Unlimited':typeof o.data_gb==='number'?(o.data_gb>=1024&&o.data_gb%1024===0?`${o.data_gb/1024}TB`:`${o.data_gb}GB`):'';
+  const extra=[];const sim=b.match(/(\d+)\s*Shared SIMs?/i);if(sim)extra.push(`${sim[1]} Shared SIM${+sim[1]>1?'s':''}`);
+  if(/proping/i.test(b))extra.push('ProPing Turbo');
+  return [data,extra.length?`with ${extra.join(' and ')}`:''].filter(Boolean).join(' ');
+}
 function planOffer(it,sec){
   const fs=featureLines(it);const id=it.id;
   const o={key:`plan:${id}`,section:sec.name,name:tidy(en(it,'name'))+(sec.suffix||''),url:W+sec.page,category:sec.category,plan_type:sec.plan_type,price:priceNum(it.price)};
@@ -261,6 +269,14 @@ export async function read({ctx,log:log0=console.log}){
     for(const t of unknown)warnings.push(`Catalogue list "${t}" is not read by the Ooredoo reader (${plans.list.filter(i=>(i.types||[]).some(x=>x.key===t)).map(i=>tidy(en(i,'name'))).join(', ')})`);
     for(const s of PLAN_SECTIONS){
       const list=by[s.name];const seen={};
+      for(const o of list){seen[o.name]=(seen[o.name]||0)+1}
+      // Plans Ooredoo lists under one name (e.g. four "5G Outdoor Huawei 5G Outdoor Router" plans) get what tells
+      // them apart: "… 2TB", "… Unlimited with 1 Shared SIM", "… Unlimited with ProPing Turbo".
+      for(const name of Object.keys(seen).filter(n=>seen[n]>1)){
+        const grp=list.filter(o=>o.name===name);const tags=grp.map(planTag);
+        if(tags.every(Boolean)&&new Set(tags).size===grp.length)grp.forEach((o,i)=>{o.name=`${o.name} ${tags[i]}`});
+      }
+      for(const k of Object.keys(seen))delete seen[k];
       for(const o of list){seen[o.name]=(seen[o.name]||0)+1}
       for(const o of list)if(seen[o.name]>1){const tag=o.contract_months?`${o.contract_months} Months`:o.validity_label||'';if(tag)o.name=`${o.name} (${tag})`}
       for(const o of list)planNames.add(o.name.toLowerCase());
