@@ -210,10 +210,15 @@ async function fetchPage(ctx,url,{tries=2,need}={}){
   let last='';
   for(let i=1;i<=tries;i++){
     const page=await ctx.newPage();
+    // The site is only reachable over a Kuwaiti connection, often a slow VPN (about 10 KB/s on 16 Dec 2026).
+    // Load only Zain's own page and scripts (they build the plan cards); skip images, fonts, styles and trackers,
+    // and wait long enough. The scripts are cached, so later pages load faster.
+    await page.route('**/*',r=>{const q=r.request();let h='';try{h=new URL(q.url()).hostname}catch{}
+      return !h.endsWith('kw.zain.com')||['image','font','media','stylesheet'].includes(q.resourceType())?r.abort():r.continue()});
     try{
-      const resp=await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+      const resp=await page.goto(url,{waitUntil:'domcontentloaded',timeout:300000});
       const st=resp?.status()??0;
-      if(need)await page.waitForSelector(need,{state:'attached',timeout:20000}).catch(()=>{});
+      if(need)await page.waitForSelector(need,{state:'attached',timeout:300000}).catch(()=>{});
       await page.waitForTimeout(3000);
       const html=await page.content();
       if(st===404||st===410)return {notFound:true,status:st,html};
@@ -234,7 +239,7 @@ export async function read({ctx,log=console.log}){
     sections.push({name,ok:!error,count:n,error});if(!error)offers.push(...list);else log(`section ${name} failed: ${error}`)};
   const need={eezee:'.z-plans-card',wiyana:'.z-plans-card',shabab:'.z-shabab-plan-card',g5:'.plan-detail-wrapper',max:'.z-plan-card'};
   const got={};
-  await pool(Object.keys(PAGES),3,async k=>{try{got[k]=await fetchPage(ctx,PAGES[k],{need:need[k]})}catch(e){got[k]={error:String(e.message||e).slice(0,300)}}});
+  await pool(Object.keys(PAGES),1,async k=>{try{got[k]=await fetchPage(ctx,PAGES[k],{need:need[k]})}catch(e){got[k]={error:String(e.message||e).slice(0,300)}}});
   const err=k=>got[k].error||(got[k].notFound?`${PAGES[k]}: page not found (HTTP ${got[k].status})`:null);
 
   if(err('eezee')){for(const s of ['eezee-plans',...Object.values(PANES)])sec(s,[],err('eezee'))}
